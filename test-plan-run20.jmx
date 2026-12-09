@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="2.8" jmeter="5.6.3" language="EN">
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>Test Plan</name>
+        <stringProp name="TestPlan.name">Graana Real Estate - Run 3: 20 Users</stringProp>
+        <stringProp name="TestPlan.description">Load test with 20 virtual users</stringProp>
+        <boolProp name="TestPlan.user_defined_vars">false</boolProp>
+        <boolProp name="TestPlan.removenulls">true</boolProp>
+        <boolProp name="TestPlan.serialize">false</boolProp>
+        <boolProp name="TestPlan.small">false</boolProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>Thread Group</name>
+        <stringProp name="ThreadGroup.name">Thread Group</stringProp>
+        <stringProp name="ThreadGroup.num_threads">20</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">30</stringProp>
+        <stringProp name="ThreadGroup.delay">0</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">150</stringProp>
+        <stringProp name="ThreadGroup.loop_count">-1</stringProp>
+        <boolProp name="ThreadGroup.maintain_order">false</boolProp>
+        <boolProp name="ThreadGroup.stop_thread">false</boolProp>
+        <elementProp>
+          <name>Constant Timer</name>
+          <stringProp name="ConstantTimer.name">Constant Timer</stringProp>
+          <stringProp name="ConstantTimer.delay">3000</stringProp>
+        </elementProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>HTTP Request - T1 Homepage</name>
+        <stringProp name="HTTPsampler.name">T1 Homepage</stringProp>
+        <stringProp name="HTTPsampler.path">/</stringProp>
+        <stringProp name="HTTPsampler.method">GET</stringProp>
+        <boolProp name="HTTPsampler.follow_redirects">true</boolProp>
+        <boolProp name="HTTPsampler.implementor">org.apache.jmeter.protocol.http.control.HttpImpl</boolProp>
+        <enumProp name="HTTPsampler.protocol">
+          <stringProp>http</stringProp>
+          <stringProp>https</stringProp>
+        </enumProp>
+        <stringProp name="HTTPsampler.domain">localhost</stringProp>
+        <stringProp name="HTTPsampler.port">8080</stringProp>
+        <stringProp name="HTTPsampler.contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTPsampler.connectTimeout">60000</stringProp>
+        <stringProp name="HTTPsampler.responseTimeout">60000</stringProp>
+        <boolProp name="HTTP sampler.XML filepath">false</boolProp>
+        <stringProp name="HTTP sampler.XML data">false</stringProp>
+        <stringProp name="HTTP sampler.HTTP contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTP sampler.Variable Names"></stringProp>
+        <stringProp name="HTTP sampler.Parameter Names"></stringProp>
+        <stringProp name="HTTP sampler.Keep alive value"></stringProp>
+        <boolProp name="HTTPsampler.Use Multipart">false</boolProp>
+        <boolProp name="HTTPsampler.Disable MultiPart2">false</boolProp>
+        <boolProp name="HTTPsampler.Allow redirects">true</boolProp>
+        <boolProp name="HTTPsampler.Use KeepAlive">true</boolProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>HTTP Header Manager</name>
+        <stringProp name="HTTPHeaderManager.name">HTTP Header Manager</stringProp>
+        <stringProp name="HTTPHeaderManager.HeaderManager.append">true</stringProp>
+        <stringProp name="HTTPHeaderManager.Header List">X-Student-ID=STUDENT12345</stringProp>
+        <stringProp name="HTTPHeaderManager.Header Value"></stringProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>HTTP Request - T2 Search</name>
+        <stringProp name="HTTPsampler.name">T2 Search</stringProp>
+        <stringProp name="HTTPsampler.path">/product?s=Lahore</stringProp>
+        <stringProp name="HTTPsampler.method">GET</stringProp>
+        <boolProp name="HTTPsampler.follow_redirects">true</boolProp>
+        <boolProp name="HTTPsampler.implementor">org.apache.jmeter.protocol.http.control.HttpImpl</boolProp>
+        <enumProp name="HTTPsampler.protocol">
+          <stringProp>http</stringProp>
+          <stringProp>https</stringProp>
+        </enum>
+        <stringProp name="HTTPsampler.domain">localhost</stringProp>
+        <stringProp name="HTTPsampler.port">8080</stringProp>
+        <stringProp name="HTTPsampler.contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTPsampler.connectTimeout">60000</stringProp>
+        <stringProp name="HTTPsampler.responseTimeout">60000</stringProp>
+        <boolProp name="HTTP sampler.XML filepath">false</boolProp>
+        <stringProp name="HTTP sampler.XML data">false</stringProp>
+        <stringProp name="HTTP sampler.HTTP contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTP sampler.Variable Names"></stringProp>
+        <stringProp name="HTTP sampler.Parameter Names"></stringProp>
+        <stringProp name="HTTP sampler.Keep alive value"></stringProp>
+        <boolProp name="HTTPsampler.Use Multipart">false</boolProp>
+        <boolProp name="HTTPsampler.Disable MultiPart2">false</boolProp>
+        <boolProp name="HTTPsampler.Allow redirects">true</boolProp>
+        <boolProp name="HTTPsampler.Use KeepAlive">true</boolProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>HTTP Request - T3 Product Details</name>
+        <stringProp name="HTTPsampler.name">T3 Product Details</stringProp>
+        <stringProp name="HTTPsampler.path">/product/32</stringProp>
+        <stringProp name="HTTPsampler.method">GET</stringProp>
+        <boolProp name="HTTPsampler.follow_redirects">true</boolProp>
+        <boolProp name="HTTPsampler.implementor">org.apache.jmeter.protocol.http.control.HttpImpl</boolProp>
+        <enumProp name="HTTPsampler.protocol">
+          <stringProp>http</stringProp>
+          <stringProp>https</stringProp>
+        </enum>
+        <stringProp name="HTTPsampler.domain">localhost</stringProp>
+        <stringProp name="HTTPsampler.port">8080</stringProp>
+        <stringProp name="HTTPsampler.contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTPsampler.connectTimeout">60000</stringProp>
+        <stringProp name="HTTPsampler.responseTimeout">60000</stringProp>
+        <boolProp name="HTTP sampler.XML filepath">false</boolProp>
+        <stringProp name="HTTP sampler.XML data">false</stringProp>
+        <stringProp name="HTTP sampler.HTTP contentEncoding">UTF-8</stringProp>
+        <stringProp name="HTTP sampler.Variable Names"></stringProp>
+        <stringProp name="HTTP sampler.Parameter Names"></stringProp>
+        <stringProp name="HTTP sampler.Keep alive value"></stringProp>
+        <boolProp name="HTTPsampler.Use Multipart">false</boolProp>
+        <boolProp name="HTTPsampler.Disable MultiPart2">false</boolProp>
+        <boolProp name="HTTPsampler.Allow redirects">true</boolProp>
+        <boolProp name="HTTPsampler.Use KeepAlive">true</boolProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+  <hashTree>
+    <hashTree>
+      <elementProp>
+        <name>Response Assertion</name>
+        <stringProp name="ResponseAssertion.name">Response Assertion</stringProp>
+        <stringProp name="ResponseAssertion.tests">1</stringProp>
+        <stringProp name="ResponseAssertion.fieldname">status</stringProp>
+        <stringProp name="ResponseAssertion.pattern">200</stringProp>
+        <boolProp name="ResponseAssertion.reset">false</boolProp>
+        <boolProp name="ResponseAssertion.convert">false</boolProp>
+      </elementProp>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>
