@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" jmeter="5.6.3" properties="5.0" language="EN">
+  <hashTree>
+    <elementProp name="Test Plan">
+      <hashTree>
+        <stringProp name="TestPlan.name" value="Graana Real Estate - 5 Users"/>
+        <boolProp name="TestPlan.functional_mode" value="false"/>
+        <boolProp name="TestPlan.serialize_threadgroups" value="false"/>
+      </hashTree>
+    </elementProp>
+    <elementProp name="Thread Group">
+      <hashTree>
+        <stringProp name="ThreadGroup.num_threads" value="5"/>
+        <stringProp name="ThreadGroup.ramp_time" value="30"/>
+        <stringProp name="ThreadGroup.duration" value="150"/>
+        <stringProp name="ThreadGroup.loop_count" value="-1"/>
+        <boolProp name="ThreadGroup.scheduler" value="false"/>
+        <stringProp name="ThreadGroup.on_sample_error" value="continue"/>
+        <stringProp name="ThreadGroup.delay" value="0"/>
+      </hashTree>
+    </elementProp>
+    <elementProp name="Constant Timer">
+      <hashTree>
+        <stringProp name="ConstantTimer.name" value="Constant Timer"/>
+        <stringProp name="ConstantTimer.delay" value="3000"/>
+      </hashTree>
+    </elementProp>
+    <elementProp name="HTTP Header Manager">
+      <hashTree>
+        <stringProp name="HTTPHeaderManager.Header List" value="X-Student-ID=STUDENT12345"/>
+        <boolProp name="HTTPHeaderManager.HeaderManager.append" value="true"/>
+      </hashTree>
+    </elementProp>
+    <elementProp name="T1 Homepage">
+      <hashTree>
+        <stringProp name="HTTPsampler.protocol" value="http"/>
+        <stringProp name="HTTPsampler.method" value="GET"/>
+        <stringProp name="HTTPsampler.path" value="/"/>
+        <stringProp name="HTTPsampler.domain" value="localhost"/>
+        <stringProp name="HTTPsampler.port" value="8080"/>
+        <stringProp name="HTTPsampler.contentEncoding" value="UTF-8"/>
+        <stringProp name="HTTPsampler.responseTimeout" value="60000"/>
+        <boolProp name="HTTPsampler.follow_redirects" value="true"/>
+        <boolProp name="HTTPSamplerXML.filepath" value="false"/>
+        <elementProp name="Response Assertion">
+          <hashTree>
+            <stringProp name="ResponseAssertion.fieldname" value="status"/>
+            <stringProp name="ResponseAssertion.pattern" value="200"/>
+            <boolProp name="ResponseAssertion.match_all" value="true"/>
+          </hashTree>
+        </elementProp>
+        <elementProp name="HTTP Header Manager">
+          <hashTree>
+            <stringProp name="HTTPHeaderManager.Header List" value="X-Student-ID=STUDENT12345"/>
+            <boolProp name="HTTPHeaderManager.HeaderManager.append" value="true"/>
+          </hashTree>
+        </elementProp>
+      </hashTree>
+    </elementProp>
+    <elementProp name="T2 Search">
+      <hashTree>
+        <stringProp name="HTTPsampler.protocol" value="http"/>
+        <stringProp name="HTTPsampler.method" value="GET"/>
+        <stringProp name="HTTPsampler.path" value="/product?s=Lahore"/>
+        <stringProp name="HTTPsampler.domain" value="localhost"/>
+        <stringProp name="HTTPsampler.port" value="8080"/>
+        <stringProp name="HTTPsampler.contentEncoding" value="UTF-8"/>
+        <stringProp name="HTTPsampler.responseTimeout" value="60000"/>
+        <boolProp name="HTTPsampler.follow_redirects" value="true"/>
+        <boolProp name="HTTPSamplerXML.filepath" value="false"/>
+        <elementProp name="Response Assertion">
+          <hashTree>
+            <stringProp name="ResponseAssertion.fieldname" value="status"/>
+            <stringProp name="ResponseAssertion.pattern" value="200"/>
+            <boolProp name="ResponseAssertion.match_all" value="true"/>
+          </hashTree>
+        </elementProp>
+        <elementProp name="HTTP Header Manager">
+          <hashTree>
+            <stringProp name="HTTPHeaderManager.Header List" value="X-Student-ID=STUDENT12345"/>
+            <boolProp name="HTTPHeaderManager.HeaderManager.append" value="true"/>
+          </hashTree>
+        </elementProp>
+      </hashTree>
+    </elementProp>
+    <elementProp name="T3 Product Details">
+      <hashTree>
+        <stringProp name="HTTPsampler.protocol" value="http"/>
+        <stringProp name="HTTPsampler.method" value="GET"/>
+        <stringProp name="HTTPsampler.path" value="/product/33"/>
+        <stringProp name="HTTPsampler.domain" value="localhost"/>
+        <stringProp name="HTTPsampler.port" value="8080"/>
+        <stringProp name="HTTPsampler.contentEncoding" value="UTF-8"/>
+        <stringProp name="HTTPsampler.responseTimeout" value="60000"/>
+        <boolProp name="HTTPsampler.follow_redirects" value="true"/>
+        <boolProp name="HTTPSamplerXML.filepath" value="false"/>
+        <elementProp name="Response Assertion">
+          <hashTree>
+            <stringProp name="ResponseAssertion.fieldname" value="status"/>
+            <stringProp name="ResponseAssertion.pattern" value="200"/>
+            <boolProp name="ResponseAssertion.match_all" value="true"/>
+          </hashTree>
+        </elementProp>
+        <elementProp name="HTTP Header Manager">
+          <hashTree>
+            <stringProp name="HTTPHeaderManager.Header List" value="X-Student-ID=STUDENT12345"/>
+            <boolProp name="HTTPHeaderManager.HeaderManager.append" value="true"/>
+          </hashTree>
+        </elementProp>
+      </hashTree>
+    </elementProp>
+  </hashTree>
+</jmeterTestPlan>
