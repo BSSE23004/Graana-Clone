@@ -1,120 +1,146 @@
 #!/usr/bin/env python3
-"""Generate JMeter test plans for Graana Real Estate assignment - JMeter 5.6.3 format (matching commit 393f1ce fixed format)."""
+"""Generate the three compliant JMeter plans for Assignment 3."""
+
+from __future__ import annotations
+
+import os
 import xml.etree.ElementTree as ET
-import xml.dom.minidom as md
+from pathlib import Path
+from urllib.parse import urlencode
 
-def build_jmx(num_users):
-    # Match fixed JMX format exactly:
-    # - XML declaration with encoding=UTF-8
-    # - Root attributes: version, jmeter, properties, language
-    # - Test Plan name without "Run 1:" prefix
-    # - Thread Group scheduler=false
-    # - Constant Timer at top level (sibling to Thread Group, not nested)
-    # - HTTP Header Manager has HeaderManager.append (both top-level and per-sampler)
-    # - Sampler names: "T1 Homepage" not "HTTP Request - T1 Homepage"
-    # - HTTPSamplerXML.filepath=false inside sampler hashTree
-    # - Response Assertion with match_all=true, only fieldname/pattern (no name/tests/reset)
-    # - HTTP Header Manager nested inside sampler's hashTree AFTER Response Assertion
-    # - HTTPsampler.protocol as stringProp placed FIRST in sampler hashTree
-
-    root = ET.Element("jmeterTestPlan", version="1.2", jmeter="5.6.3", properties="5.0", language="EN")
-    inner_ht = ET.SubElement(root, "hashTree")  # Single top-level hashTree
-
-    # ---- Test Plan ----
-    tp = ET.SubElement(inner_ht, "elementProp", name="Test Plan")
-    tp_ht = ET.SubElement(tp, "hashTree")
-    # Note: Test Plan name is "Graana Real Estate - N Users" without "Run 1:" prefix
-    ET.SubElement(tp_ht, "stringProp", name="TestPlan.name", value=f"Graana Real Estate - {num_users} Users")
-    ET.SubElement(tp_ht, "boolProp", name="TestPlan.functional_mode", value="false")
-    ET.SubElement(tp_ht, "boolProp", name="TestPlan.serialize_threadgroups", value="false")
-
-    # ---- Thread Group ----
-    tg = ET.SubElement(inner_ht, "elementProp", name="Thread Group")
-    tg_ht = ET.SubElement(tg, "hashTree")
-    # Note: scheduler=false to match fixed format
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.num_threads", value=str(num_users))
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.ramp_time", value="30")
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.duration", value="150")
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.loop_count", value="-1")
-    ET.SubElement(tg_ht, "boolProp", name="ThreadGroup.scheduler", value="false")
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.on_sample_error", value="continue")
-    ET.SubElement(tg_ht, "stringProp", name="ThreadGroup.delay", value="0")
-
-    # Constant Timer - at top level, sibling to Thread Group (not nested inside it)
-    ct = ET.SubElement(inner_ht, "elementProp", name="Constant Timer")
-    ct_ht = ET.SubElement(ct, "hashTree")
-    ET.SubElement(ct_ht, "stringProp", name="ConstantTimer.name", value="Constant Timer")
-    ET.SubElement(ct_ht, "stringProp", name="ConstantTimer.delay", value="3000")
-
-    # ---- HTTP Header Manager (top level) ----
-    hm = ET.SubElement(inner_ht, "elementProp", name="HTTP Header Manager")
-    hm_ht = ET.SubElement(hm, "hashTree")
-    ET.SubElement(hm_ht, "stringProp", name="HTTPHeaderManager.Header List", value="X-Student-ID=STUDENT12345")
-    ET.SubElement(hm_ht, "boolProp", name="HTTPHeaderManager.HeaderManager.append", value="true")
-
-    # ---- HTTP Requests: T1, T2, T3 ----
-    REQUESTS = [
-        {"name": "T1 Homepage",    "path": "/",            "proto": "http"},
-        {"name": "T2 Search",      "path": "/product?s=Lahore", "proto": "http"},
-        {"name": "T3 Product Details", "path": "/product/33", "proto": "http"},
-    ]
-
-    for req in REQUESTS:
-        # HTTPSampler with stringProp protocol (KEY FIX - not enumProp)
-        hs = ET.SubElement(inner_ht, "elementProp", name=req["name"])
-        hs_ht = ET.SubElement(hs, "hashTree")
-        # ORDERING: protocol stringProp FIRST, per fixed format (NO HTTPsampler.name)
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.protocol", value=req["proto"])
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.method", value="GET")
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.path", value=req["path"])
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.domain", value="localhost")
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.port", value="8080")
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.contentEncoding", value="UTF-8")
-        ET.SubElement(hs_ht, "stringProp", name="HTTPsampler.responseTimeout", value="60000")
-        ET.SubElement(hs_ht, "boolProp", name="HTTPsampler.follow_redirects", value="true")
-        # Critical: HTTPSamplerXML.filepath = false (boolProp) - after follow_redirects per fixed format
-        ET.SubElement(hs_ht, "boolProp", name="HTTPSamplerXML.filepath", value="false")
-
-        # Response Assertion inside sampler's hashTree
-        # Fixed format ONLY has: fieldname, pattern, match_all - NO name, tests, reset
-        ra = ET.SubElement(hs_ht, "elementProp", name="Response Assertion")
-        ra_ht = ET.SubElement(ra, "hashTree")
-        ET.SubElement(ra_ht, "stringProp", name="ResponseAssertion.fieldname", value="status")
-        ET.SubElement(ra_ht, "stringProp", name="ResponseAssertion.pattern", value="200")
-        ET.SubElement(ra_ht, "boolProp", name="ResponseAssertion.match_all", value="true")
-
-        # HTTP Header Manager inside sampler's hashTree (nested after RA)
-        ihm = ET.SubElement(hs_ht, "elementProp", name="HTTP Header Manager")
-        ihm_ht = ET.SubElement(ihm, "hashTree")
-        ET.SubElement(ihm_ht, "stringProp", name="HTTPHeaderManager.Header List", value="X-Student-ID=STUDENT12345")
-        ET.SubElement(ihm_ht, "boolProp", name="HTTPHeaderManager.HeaderManager.append", value="true")
-
-    # Write out with proper XML declaration
-    # ET.tostring produces <?xml version="1.0" ?> - we need to replace with our own declaration
-    tree = ET.ElementTree(root)
-    raw = ET.tostring(root, encoding="unicode")
-    reparsed = md.parseString(raw)
-    out = f"/home/ibrahim/Git/Graana-Clone/test-plan-run{num_users}.jmx"
-    with open(out, "w", encoding="utf-8") as f:
-        # Write XML declaration manually with encoding
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
-        # Reparsed.toprettyxml adds its own declaration; strip it by finding the first newline
-        pretty = reparsed.toprettyxml(indent="  ")
-        # Skip the automatic xml declaration line that minidom adds
-        first_nl = pretty.find("\n")
-        if first_nl >= 0:
-            f.write(pretty[first_nl + 1:])
-        else:
-            f.write(pretty)
-    print(f"Generated {out}")
-    return out
+ROOT = Path(__file__).resolve().parent
 
 
-def generate_all():
-    for users in [5, 10, 20]:
-        build_jmx(users)
-    print("JMX generation complete!")
+def config_value(name: str, fallback: str) -> str:
+    if os.environ.get(name):
+        return os.environ[name].strip()
+    env_file = ROOT / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.partition("=")
+            if separator and key.strip() == name:
+                return value.strip().strip('"\'')
+    return fallback
+
+
+STUDENT_ID = config_value("REGISTRATION_NUMBER", "BSSE23004")
+SEARCH_KEYWORD = config_value("SEARCH_KEYWORD", "Lahore")
+HOST = config_value("J_METER_HOST", "localhost")
+PORT = config_value("WORDPRESS_HOST_PORT", "8080")
+PRODUCT_PATH = "/product/test-bsse23004/"
+
+
+def element(parent: ET.Element, tag: str, attrs: dict[str, str] | None = None, text: str | None = None) -> ET.Element:
+    child = ET.SubElement(parent, tag, attrs or {})
+    if text is not None:
+        child.text = text
+    return child
+
+
+def assertion(tree: ET.Element, expected_text: str, name: str) -> None:
+    node = element(tree, "ResponseAssertion", {
+        "guiclass": "AssertionGui",
+        "testclass": "ResponseAssertion",
+        "testname": f"Check page contains {name}",
+        "enabled": "true",
+    })
+    strings = element(node, "collectionProp", {"name": "Asserion.test_strings"})
+    element(strings, "stringProp", {"name": ""}, expected_text)
+    element(node, "stringProp", {"name": "Assertion.custom_message"}, "")
+    element(node, "stringProp", {"name": "Assertion.test_field"}, "Assertion.response_data")
+    element(node, "boolProp", {"name": "Assertion.assume_success"}, "false")
+    element(node, "intProp", {"name": "Assertion.test_type"}, "2")  # contains
+    element(tree, "hashTree")
+
+
+def sampler(tree: ET.Element, label: str, path: str, expected_text: str) -> None:
+    node = element(tree, "HTTPSamplerProxy", {
+        "guiclass": "HttpTestSampleGui",
+        "testclass": "HTTPSamplerProxy",
+        "testname": label,
+        "enabled": "true",
+    })
+    element(node, "stringProp", {"name": "HTTPSampler.domain"}, HOST)
+    element(node, "stringProp", {"name": "HTTPSampler.port"}, PORT)
+    element(node, "stringProp", {"name": "HTTPSampler.protocol"}, "http")
+    element(node, "stringProp", {"name": "HTTPSampler.contentEncoding"}, "UTF-8")
+    element(node, "stringProp", {"name": "HTTPSampler.path"}, path)
+    element(node, "stringProp", {"name": "HTTPSampler.method"}, "GET")
+    element(node, "boolProp", {"name": "HTTPSampler.follow_redirects"}, "true")
+    element(node, "boolProp", {"name": "HTTPSampler.auto_redirects"}, "false")
+    element(node, "boolProp", {"name": "HTTPSampler.use_keepalive"}, "true")
+    element(node, "boolProp", {"name": "HTTPSampler.DO_MULTIPART_POST"}, "false")
+    element(node, "stringProp", {"name": "HTTPSampler.connect_timeout"}, "10000")
+    element(node, "stringProp", {"name": "HTTPSampler.response_timeout"}, "10000")
+    child_tree = element(tree, "hashTree")
+    assertion(child_tree, expected_text, label)
+
+
+def build_plan(users: int) -> Path:
+    root = ET.Element("jmeterTestPlan", version="1.2", jmeter="5.6.3", properties="5.0", language="en")
+    root_tree = element(root, "hashTree")
+    plan = element(root_tree, "TestPlan", {
+        "guiclass": "TestPlanGui",
+        "testclass": "TestPlan",
+        "testname": f"Graana Assignment 3 — {users} users",
+        "enabled": "true",
+    })
+    element(plan, "stringProp", {"name": "TestPlan.comments"}, "Local Graana WooCommerce workload; one header, one timer, three text-checked transactions.")
+    element(plan, "boolProp", {"name": "TestPlan.functional_mode"}, "false")
+    element(plan, "boolProp", {"name": "TestPlan.serialize_threadgroups"}, "false")
+    vars_prop = element(plan, "elementProp", {"name": "TestPlan.user_defined_variables", "elementType": "Arguments", "guiclass": "ArgumentsPanel", "testclass": "Arguments", "testname": "User Defined Variables", "enabled": "true"})
+    element(vars_prop, "collectionProp", {"name": "Arguments.arguments"})
+    element(root_tree, "hashTree")
+
+    thread_group = element(root_tree, "ThreadGroup", {
+        "guiclass": "ThreadGroupGui",
+        "testclass": "ThreadGroup",
+        "testname": f"Thread Group — {users} users",
+        "enabled": "true",
+    })
+    element(thread_group, "stringProp", {"name": "ThreadGroup.on_sample_error"}, "continue")
+    loop = element(thread_group, "elementProp", {"name": "ThreadGroup.main_controller", "elementType": "LoopController", "guiclass": "LoopControlPanel", "testclass": "LoopController", "testname": "Loop Controller", "enabled": "true"})
+    element(loop, "boolProp", {"name": "LoopController.continue_forever"}, "true")
+    element(loop, "stringProp", {"name": "LoopController.loops"}, "-1")
+    element(thread_group, "stringProp", {"name": "ThreadGroup.num_threads"}, str(users))
+    element(thread_group, "stringProp", {"name": "ThreadGroup.ramp_time"}, "30")
+    element(thread_group, "boolProp", {"name": "ThreadGroup.scheduler"}, "true")
+    element(thread_group, "stringProp", {"name": "ThreadGroup.duration"}, "150")
+    element(thread_group, "stringProp", {"name": "ThreadGroup.delay"}, "0")
+    group_tree = element(root_tree, "hashTree")
+
+    timer = element(group_tree, "ConstantTimer", {
+        "guiclass": "ConstantTimerGui",
+        "testclass": "ConstantTimer",
+        "testname": "Constant Timer — 3000 ms between requests",
+        "enabled": "true",
+    })
+    element(timer, "stringProp", {"name": "ConstantTimer.delay"}, "3000")
+    element(group_tree, "hashTree")
+
+    headers = element(group_tree, "HeaderManager", {
+        "guiclass": "HeaderPanel",
+        "testclass": "HeaderManager",
+        "testname": "HTTP Header Manager — X-Student-ID",
+        "enabled": "true",
+    })
+    header_list = element(headers, "collectionProp", {"name": "HeaderManager.headers"})
+    header = element(header_list, "elementProp", {"name": "X-Student-ID", "elementType": "Header"})
+    element(header, "stringProp", {"name": "Header.name"}, "X-Student-ID")
+    element(header, "stringProp", {"name": "Header.value"}, STUDENT_ID)
+    element(group_tree, "hashTree")
+
+    search_path = f"/?{urlencode({'s': SEARCH_KEYWORD, 'post_type': 'product'})}"
+    sampler(group_tree, "T1", "/", "Graana.com")
+    sampler(group_tree, "T2", search_path, SEARCH_KEYWORD)
+    sampler(group_tree, "T3", PRODUCT_PATH, "Test BSSE23004")
+
+    path = ROOT / f"test-plan-run{users}.jmx"
+    ET.indent(root, space="  ")
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+    return path
 
 
 if __name__ == "__main__":
-    generate_all()
+    for user_count in (5, 10, 20):
+        print(build_plan(user_count))

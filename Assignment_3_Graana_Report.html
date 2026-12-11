@@ -1,0 +1,390 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Assignment 3 — Graana</title><style>
+    @page { size: A4; margin: 17mm 16mm 18mm; @bottom-right { content: "Page " counter(page); color: #73808a; font-size: 8pt; } }
+    body { color: #1c2832; font: 10pt/1.55 "DejaVu Sans", Arial, sans-serif; }
+    h1 { color: #172632; font-size: 23pt; line-height: 1.16; margin: 0 0 15pt; }
+    h2 { color: #e74750; font-size: 15pt; margin: 25pt 0 8pt; page-break-after: avoid; }
+    h3 { font-size: 11pt; margin: 19pt 0 7pt; page-break-after: avoid; }
+    p { margin: 7pt 0; }
+    table { width: 100%; border-collapse: collapse; margin: 9pt 0 14pt; font-size: 8.5pt; page-break-inside: avoid; }
+    th { color: #fff; background: #263a49; text-align: left; }
+    th, td { border: 1px solid #dce2e6; padding: 5pt 6pt; vertical-align: top; }
+    tr:nth-child(even) td { background: #f5f7f8; }
+    img { display: block; max-width: 100%; max-height: 210mm; margin: 12pt auto; object-fit: contain; page-break-inside: avoid; }
+    code { color: #a9343c; background: #fff4f4; padding: 1pt 3pt; font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; }
+    pre { padding: 9pt; background: #f2f5f7; border: 1px solid #e1e6e9; white-space: pre-wrap; font-size: 8pt; }
+    blockquote { margin: 12pt 0; padding: 2pt 12pt; border-left: 3px solid #e74750; color: #5d6972; }
+    a { color: #b8323b; text-decoration: none; }
+    </style></head><body><h1>Assignment 3 — Graana Local Property Marketplace and Load Test</h1>
+<p><strong>Assignment:</strong> Assignment 3 (CLO3 / CLO4)<br>
+<strong>Group:</strong> Ibrahim Sattar (BSSE23004), Mustansar Tanwir (BSSE23027), Cheema Abdullah (BSSE23091)<br>
+<strong>Report date:</strong> 11 December 2026<br>
+<strong>Search word inherited from Assignment 2:</strong> Lahore</p>
+<h2>1. Assignment scope and Graana workflow</h2>
+<p>Assignment 3 extends the Graana.com work from Assignment 2. Graana is a property marketplace and lead-generation service, so the local WooCommerce catalog models real-estate listings as products. The three JMeter journeys are the exact checks specified in the brief: open the site, search for the Assignment 2 word, and open a property whose name contains a group member’s roll number.</p>
+<p>The local interface follows the supplied Graana screenshots and the public <a href="https://www.graana.com/">Graana.com homepage</a>. It presents property search, Pakistani city links, property categories, listing cards, PKR prices, and individual property details. It is a coursework demonstration, not an operational copy of Graana’s listing inventory.</p>
+<h2>2. Local WooCommerce site</h2>
+<p>The site runs in Docker Compose using MySQL 8.0 and the <code>wordpress:7.2-php8.2-apache</code> image. WooCommerce is active, the WordPress site title is <code>Graana.com</code>, the store currency is PKR, and the custom theme source is in <code>wordpress-theme/graana/</code>.</p>
+<p>The catalog has 30 published WooCommerce products across four categories: 10 houses, 8 apartments, 5 residential plots, and 7 commercial properties. Fifteen product names contain <code>Lahore</code>. The required test products are <strong>Test BSSE23004</strong> and <strong>Test BSSE23027</strong>. Search, product category, and product detail URLs are visitor-accessible. The catalog can be recreated with the idempotent script <code>scripts/setup-catalog.php</code>.</p>
+<p>The listings and prices are illustrative sample data. Property photos are local stock images. The inquiry action is a local demonstration link and does not submit a live listing request or collect payment information.</p>
+<h3>Visitor evidence</h3>
+<p><strong>Figure 1. Graana Local homepage</strong></p>
+<p><img alt="Graana Local homepage" src="evidence/website/homepage-desktop.png" /></p>
+<p><strong>Figure 2. Search results for Lahore</strong></p>
+<p><img alt="Lahore search results" src="evidence/website/search-lahore.png" /></p>
+<p><strong>Figure 3. Test product details for BSSE23004</strong></p>
+<p><img alt="Required test product details" src="evidence/website/test-bsse23004-product.png" /></p>
+<p><strong>Figure 4. WooCommerce property categories</strong></p>
+<p><img alt="WooCommerce property categories" src="evidence/website/property-categories.png" /></p>
+<h2>3. JMeter workload design</h2>
+<p>Each test plan contains the five element types allowed by the assignment: Thread Group, HTTP Request, HTTP Header Manager, Response Assertion, and Constant Timer. The timer, header manager, and requests are children of the Thread Group. The body assertion is attached to each request.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: center;">ID</th>
+<th>Visitor action</th>
+<th>Request</th>
+<th>Text required in response body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: center;">T1</td>
+<td>Open homepage</td>
+<td><code>GET /</code></td>
+<td><code>Graana.com</code></td>
+</tr>
+<tr>
+<td style="text-align: center;">T2</td>
+<td>Search for Lahore</td>
+<td><code>GET /?s=Lahore&amp;post_type=product</code></td>
+<td><code>Lahore</code></td>
+</tr>
+<tr>
+<td style="text-align: center;">T3</td>
+<td>Open test property</td>
+<td><code>GET /product/test-bsse23004/</code></td>
+<td><code>Test BSSE23004</code></td>
+</tr>
+</tbody>
+</table>
+<p>All plans send <code>X-Student-ID: BSSE23004</code>, set a 3,000 ms constant timer, ramp up over 30 seconds, loop indefinitely, and stop after a 150-second thread lifetime. The runs use 5, 10, and 20 users, with at least 60 seconds between runs. The measured CSV files are included in <code>evidence/jmeter/</code>.</p>
+<h2>4. Statistical acceptance method</h2>
+<p>For each transaction and run, <code>n</code> is every sample with that label. <code>x</code> includes only samples where the response-body assertion passed and elapsed time was at most 1,500 ms. The lower bound uses the formula supplied in Assignment 3:</p>
+<pre><code class="language-text">p̂ = x / n
+A = p̂(1 − p̂) / n + 0.6765 / n²
+L = (p̂ + 1.353 / n − 1.645√A) / (1 + 2.706 / n)
+</code></pre>
+<p>Rows with <code>n &lt; 30</code> are marked <strong>EXTEND</strong> as required by the brief. For other rows, the decision is <strong>ACCEPT</strong> if <code>L ≥ 0.90</code>; otherwise it is <strong>REJECT</strong>.</p>
+<h3>Nine measured transaction decisions</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">S. No.</th>
+<th style="text-align: right;">Run (users)</th>
+<th style="text-align: center;">Test</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">x</th>
+<th style="text-align: right;">p̂</th>
+<th style="text-align: right;">A</th>
+<th style="text-align: right;">L</th>
+<th style="text-align: center;">Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000120</td>
+<td style="text-align: right;">0.9652</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000127</td>
+<td style="text-align: right;">0.9643</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000130</td>
+<td style="text-align: right;">0.9638</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">148</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000031</td>
+<td style="text-align: right;">0.9820</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">145</td>
+<td style="text-align: right;">145</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000032</td>
+<td style="text-align: right;">0.9817</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">142</td>
+<td style="text-align: right;">142</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000034</td>
+<td style="text-align: right;">0.9813</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">296</td>
+<td style="text-align: right;">296</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000008</td>
+<td style="text-align: right;">0.9909</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">290</td>
+<td style="text-align: right;">290</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000008</td>
+<td style="text-align: right;">0.9908</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">284</td>
+<td style="text-align: right;">284</td>
+<td style="text-align: right;">1.0000</td>
+<td style="text-align: right;">0.000008</td>
+<td style="text-align: right;">0.9906</td>
+<td style="text-align: center;">ACCEPT</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision summary:</strong> 9 ACCEPT, 0 REJECT, 0 EXTEND out of 9 transaction/run combinations.</p>
+<p><img alt="Qualified success rate by transaction and load" src="evidence/analysis/qualification-by-load.png" /></p>
+<p><img alt="Lower-bound decisions" src="evidence/analysis/lower-bound-decisions.png" /></p>
+<h2>5. Response-time and workload observations</h2>
+<p>The largest observed 95th-percentile response time was <strong>125.7 ms</strong> for <strong>T1 at 10 users</strong>. No transaction sample exceeded 1,500 ms. All 9 rows were accepted. The measured response times and throughput show no load-related bottleneck through 20 users. CPU and memory were not recorded, so the results do not identify a specific server resource as a bottleneck.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Users</th>
+<th style="text-align: right;">Total samples</th>
+<th style="text-align: right;">Throughput (requests/s)</th>
+<th style="text-align: right;">Weighted mean (ms)</th>
+<th style="text-align: right;">Maximum (ms)</th>
+<th style="text-align: right;">Assertion failures</th>
+<th style="text-align: right;">Over 1,500 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">220</td>
+<td style="text-align: right;">1.47</td>
+<td style="text-align: right;">85.8</td>
+<td style="text-align: right;">154</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">435</td>
+<td style="text-align: right;">2.90</td>
+<td style="text-align: right;">89.3</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">870</td>
+<td style="text-align: right;">5.80</td>
+<td style="text-align: right;">80.3</td>
+<td style="text-align: right;">173</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<h3>Response time by transaction</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Run (users)</th>
+<th style="text-align: center;">Test</th>
+<th style="text-align: right;">Mean (ms)</th>
+<th style="text-align: right;">Median (ms)</th>
+<th style="text-align: right;">95th percentile (ms)</th>
+<th style="text-align: right;">Maximum (ms)</th>
+<th style="text-align: right;">Qualified x/n</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">94.5</td>
+<td style="text-align: right;">94.0</td>
+<td style="text-align: right;">124.8</td>
+<td style="text-align: right;">154</td>
+<td style="text-align: right;">75/75</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">79.7</td>
+<td style="text-align: right;">79.0</td>
+<td style="text-align: right;">101.2</td>
+<td style="text-align: right;">112</td>
+<td style="text-align: right;">73/73</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">83.0</td>
+<td style="text-align: right;">82.0</td>
+<td style="text-align: right;">111.0</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: right;">72/72</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">97.2</td>
+<td style="text-align: right;">97.0</td>
+<td style="text-align: right;">125.7</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">148/148</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">84.2</td>
+<td style="text-align: right;">84.0</td>
+<td style="text-align: right;">109.0</td>
+<td style="text-align: right;">123</td>
+<td style="text-align: right;">145/145</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">86.1</td>
+<td style="text-align: right;">86.0</td>
+<td style="text-align: right;">109.9</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">142/142</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T1</td>
+<td style="text-align: right;">86.2</td>
+<td style="text-align: right;">84.0</td>
+<td style="text-align: right;">117.2</td>
+<td style="text-align: right;">173</td>
+<td style="text-align: right;">296/296</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T2</td>
+<td style="text-align: right;">77.1</td>
+<td style="text-align: right;">75.0</td>
+<td style="text-align: right;">105.0</td>
+<td style="text-align: right;">146</td>
+<td style="text-align: right;">290/290</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td style="text-align: center;">T3</td>
+<td style="text-align: right;">77.5</td>
+<td style="text-align: right;">75.0</td>
+<td style="text-align: right;">110.0</td>
+<td style="text-align: right;">161</td>
+<td style="text-align: right;">284/284</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="95th percentile response time" src="evidence/analysis/response-time-p95.png" /></p>
+<p>Run throughput is total recorded request samples divided by the configured 150-second duration. The detailed nine-row CSV also records each transaction’s assertion passes/failures and samples above 1,500 ms, making the basis for every decision auditable.</p>
+<h2>6. Reproduction and evidence files</h2>
+<ol>
+<li>Copy <code>.env.example</code> to <code>.env</code>, set unique database passwords, start the stack with <code>docker compose up -d</code>, and complete the WordPress installer.</li>
+<li>Install and activate WooCommerce from WordPress Admin, then run <code>docker compose exec wordpress php /opt/graana-scripts/setup-catalog.php</code>.</li>
+<li>Run the 5/10/20-user plans with <code>JMETER_BIN=/path/to/jmeter scripts/run-load-tests.sh</code>.</li>
+<li>Run <code>python3 scripts/analyze-results.py</code> to regenerate the statistical table and charts from the raw CSV files.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test-plan-run5.jmx</code>, <code>test-plan-run10.jmx</code>, <code>test-plan-run20.jmx</code></td>
+<td>Exact 5/10/20-user workload plans</td>
+</tr>
+<tr>
+<td><code>evidence/jmeter/run*.csv</code></td>
+<td>Raw sample-level results</td>
+</tr>
+<tr>
+<td><code>evidence/jmeter/run*.log</code></td>
+<td>JMeter execution logs</td>
+</tr>
+<tr>
+<td><code>statistical_table.csv</code></td>
+<td>Nine calculations from the raw result files</td>
+</tr>
+<tr>
+<td><code>evidence/analysis/*.png</code></td>
+<td>Qualification, lower-bound, and response-time charts</td>
+</tr>
+<tr>
+<td><code>evidence/website/*.png</code></td>
+<td>Visitor screenshots of the local clone</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Limitations</h2>
+<p>The measurements describe this one-machine Docker setup and the included sample catalog; they do not predict Graana production performance. The property photos and prices are demonstration material. Any row marked EXTEND requires a longer/repeated run before an acceptance decision can be made.</p>
+<h2>Sources</h2>
+<ul>
+<li>Assignment 3 requirements: <code>Assignment 3.pdf</code> in this repository.</li>
+<li>Assignment 2 search word and Graana workflow: the adjacent <code>Graana_Selenium_Assignment</code> notes and supplied screenshots.</li>
+<li>Graana brand and navigation reference: <a href="https://www.graana.com/">Graana.com</a>.</li>
+<li>Property photographs: local Unsplash stock image assets bundled in the theme.</li>
+</ul></body></html>
